@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flistories - Literasi Digital Desa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body { -webkit-tap-highlight-color: transparent; background-color: #f3f4f6; }
+        /* Hilangkan panah input number */
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        /* Desain Kertas untuk Mode Membaca */
+        .paper-read { background-color: #FDFBF7; color: #2D3748; line-height: 1.8; font-size: 1.05rem; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Animasi Transisi */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="font-sans antialiased text-gray-800">
+
+    <div class="max-w-md mx-auto bg-white min-h-screen shadow-2xl flex flex-col relative overflow-hidden">
+
+        <div id="login-page" class="flex flex-col h-screen justify-center px-8 relative fade-in">
+            <div class="absolute top-8 left-0 right-0 text-center">
+                <p class="text-[10px] text-gray-400 font-bold tracking-widest uppercase">Supported by Gemini 3.1 Pro</p>
+            </div>
+            <div class="text-center mb-8">
+                <div class="bg-emerald-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
+                    <svg class="w-12 h-12 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                </div>
+                <h1 class="text-4xl font-black text-emerald-800 tracking-tight">Flistories</h1>
+                <p class="text-gray-500 text-sm mt-2 font-medium">Karya Digital Warga, Dari Desa Untuk Dunia.</p>
+            </div>
+            <div class="space-y-4 bg-white p-6 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-gray-100">
+                <div>
+                    <input type="text" id="login-name" placeholder="Nama Lengkap" class="w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium">
+                </div>
+                <div>
+                    <input type="number" id="login-phone" placeholder="Nomor HP (08...)" class="w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium">
+                </div>
+                <button onclick="masukAkun()" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-xl hover:bg-emerald-700 active:bg-emerald-800 transition shadow-lg shadow-emerald-200 mt-2">Masuk ke Perpustakaan</button>
+            </div>
+        </div>
+
+        <div id="user-page" class="hidden flex-1 flex-col h-screen fade-in">
+            <div class="bg-emerald-600 text-white p-5 rounded-b-3xl shadow-md z-20">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-xl font-black tracking-tight">Flistories</h2>
+                    <button onclick="keluarAkun()" class="text-[10px] bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg font-bold uppercase transition">Keluar</button>
+                </div>
+                <div class="relative">
+                    <input type="text" id="search-input" onkeyup="cariCerpen()" placeholder="Cari judul cerita..." class="w-full px-4 py-2.5 pl-10 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:bg-white/20 text-sm">
+                    <svg class="w-4 h-4 absolute left-4 top-3.5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+            </div>
+
+            <div id="tab-beranda" class="flex-1 overflow-y-auto pb-24 bg-gray-50">
+                
+                <div class="pt-5 pb-2">
+                    <h3 class="px-5 font-extrabold text-gray-800 text-lg mb-3 flex items-center gap-2">
+                        <span class="text-yellow-500">🏆</span> Top Best Seller
+                    </h3>
+                    <div id="list-bestseller" class="flex overflow-x-auto gap-4 px-5 pb-4 hide-scrollbar">
+                        <p class="text-xs text-gray-400">Memuat karya terbaik...</p>
+                    </div>
+                </div>
+
+                <div class="px-5 pb-6 space-y-6" id="kategori-container">
+                    </div>
+            </div>
+
+            <div id="tab-nulis" class="hidden flex-1 overflow-y-auto pb-24 bg-white p-6">
+                <h3 class="font-extrabold text-emerald-700 text-2xl mb-1">Ruang Penulis</h3>
+                <p class="text-xs text-gray-500 mb-6">Kirimkan naskah terbaikmu, dan biarkan dunia membacanya.</p>
+                
+                <div id="form-biodata" class="space-y-4">
+                    <input type="number" id="nulis-nik" placeholder="NIK (KTP/Kartu Pelajar)" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 font-medium text-sm">
+                    <input type="number" id="nulis-tahun" placeholder="Tahun Kelahiran (Contoh: 2008)" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 font-medium text-sm">
+                    <button onclick="lanjutNulis()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 transition shadow-md">Lanjut Mulai Menulis</button>
+                </div>
+
+                <div id="form-naskah" class="hidden space-y-4">
+                    <input type="text" id="nulis-judul" placeholder="Judul Cerpen" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 font-bold text-lg">
+                    <div class="relative">
+                        <textarea id="nulis-isi" oninput="hitungKata()" placeholder="Tulis cerpenmu di sini... (Maks 2000 kata)" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 text-sm h-64 resize-none hide-scrollbar"></textarea>
+                        <p id="word-count" class="absolute bottom-3 right-4 text-[10px] font-bold text-gray-400">0 / 2000 kata</p>
+                    </div>
+                    <button onclick="kirimNaskah()" class="w-full bg-blue-600 text-white font-bold py-3.5 rounded-xl hover:bg-blue-700 transition shadow-lg mt-2">Kirim ke Penerbit</button>
+                    <button onclick="batalNulis()" class="w-full bg-gray-100 text-gray-600 font-bold py-2 rounded-xl text-sm mt-2">Batal</button>
+                </div>
+            </div>
+
+            <div class="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 flex justify-around p-3 z-20 shadow-[0_-5px_15px_rgb(0,0,0,0.03)]">
+                <button onclick="switchTab('beranda')" class="flex flex-col items-center text-emerald-600 w-1/2">
+                    <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                    <span class="text-[10px] font-bold">Beranda</span>
+                </button>
+                <button onclick="switchTab('nulis')" class="flex flex-col items-center text-gray-400 hover:text-emerald-500 w-1/2">
+                    <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                    <span class="text-[10px] font-bold">Tulis Karya</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="detail-page" class="hidden absolute inset-0 bg-white z-50 flex flex-col fade-in">
+            <div class="relative h-64 bg-gray-900 flex-shrink-0">
+                <img id="detail-cover" src="" class="w-full h-full object-cover opacity-60">
+                <button onclick="tutupDetail()" class="absolute top-4 left-4 bg-black/50 text-white p-2 rounded-full backdrop-blur-sm"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg></button>
+            </div>
+            <div class="p-6 flex-1 overflow-y-auto -mt-10 bg-white rounded-t-3xl relative z-10">
+                <span id="detail-kategori" class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Kategori</span>
+                <h2 id="detail-judul" class="text-2xl font-black text-gray-900 mt-3 leading-tight">Judul Buku</h2>
+                <p class="text-sm text-gray-500 font-medium mt-1">Oleh: <span id="detail-penulis" class="text-emerald-600 font-bold">Nama</span></p>
+                
+                <div class="grid grid-cols-2 gap-4 mt-6 border-y border-gray-100 py-4">
+                    <div>
+                        <p class="text-[10px] text-gray-400 uppercase font-bold">Penerbit</p>
+                        <p class="text-xs font-bold text-gray-800 mt-1" id="detail-penerbit">Flistories</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-gray-400 uppercase font-bold">Rating Umur</p>
+                        <p class="text-xs font-bold text-gray-800 mt-1" id="detail-umur">13+</p>
+                    </div>
+                    <div class="col-span-2">
+                        <p class="text-[10px] text-gray-400 uppercase font-bold">Kode QRCBN</p>
+                        <p class="text-xs font-mono font-bold text-gray-800 mt-1 bg-gray-50 p-2 rounded-lg" id="detail-qrcbn">QRCBN-XXXX</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 bg-white border-t border-gray-100 shadow-[0_-10px_20px_rgb(0,0,0,0.05)]">
+                <button onclick="mulaiMembaca()" class="w-full bg-emerald-600 text-white font-black py-4 rounded-2xl shadow-xl hover:bg-emerald-700 transition text-lg tracking-wide">MULAI MEMBACA</button>
+            </div>
+        </div>
+
+        <div id="read-page" class="hidden absolute inset-0 paper-read z-[60] flex flex-col fade-in">
+            <div class="bg-white/90 backdrop-blur-md border-b border-gray-200 p-4 sticky top-0 flex items-center gap-3 shadow-sm z-10">
+                <button onclick="batalBaca()" class="text-gray-600 p-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg></button>
+                <h3 id="read-judul" class="font-bold text-sm truncate flex-1 text-gray-800">Judul</h3>
+            </div>
+            <div class="p-6 flex-1 overflow-y-auto">
+                <h1 id="read-judul-besar" class="text-3xl font-black mb-6 text-center text-gray-900 mt-4">Judul</h1>
+                <div id="read-isi" class="text-justify whitespace-pre-wrap font-medium pb-10">Isi cerita...</div>
+                
+                <div class="mt-12 mb-8 text-center border-t border-gray-300 pt-8">
+                    <p class="text-sm text-gray-500 font-bold mb-4">Terima kasih telah membaca!</p>
+                    <button onclick="selesaiBaca()" class="bg-emerald-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-emerald-700 transition">Selesai Baca</button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="admin-page" class="hidden flex-1 flex-col h-screen fade-in bg-gray-900">
+            <div class="bg-black text-white p-5 shadow-md flex justify-between items-center border-b border-gray-800">
+                <div>
+                    <h2 class="text-xl font-black text-emerald-500 tracking-tight">CEO Dashboard</h2>
+                    <p class="text-[10px] text-gray-400">Penerbit Flistories</p>
+                </div>
+                <button onclick="keluarAkun()" class="text-[10px] bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg font-bold transition text-white">Logout Admin</button>
+            </div>
+
+            <div id="admin-list" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <h3 class="font-bold text-white text-sm mb-2 border-b border-gray-700 pb-2">Antrean Naskah Masuk</h3>
+                <div id="draft-container" class="space-y-3">
+                    <p class="text-xs text-gray-500">Tidak ada naskah baru.</p>
+                </div>
+            </div>
+
+            <div id="admin-edit-modal" class="hidden absolute inset-0 bg-gray-900 z-50 flex-col fade-in">
+                <div class="bg-black p-4 flex justify-between items-center border-b border-gray-800">
+                    <h3 class="font-bold text-white">Review & Publish</h3>
+                    <button onclick="tutupAdminEdit()" class="text-gray-400 hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-5 space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-1">Judul Cerpen</label>
+                        <input type="text" id="admin-judul" class="w-full px-3 py-2 bg-gray-800 text-white border border-gray-700 rounded focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-1">Edit Naskah</label>
+                        <textarea id="admin-isi" class="w-full px-3 py-2 bg-gray-800 text-white border border-gray-700 rounded h-48 focus:outline-none focus:border-emerald-500 text-sm hide-scrollbar"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1">Kategori</label>
+                            <select id="admin-kategori" class="w-full px-3 py-2 bg-gray-800 text-white border border-gray-700 rounded focus:outline-none text-sm">
+                                <option value="Romantis">Romantis</option>
+                                <option value="Horor">Horor</option>
+                                <option value="Misteri">Misteri</option>
+                                <option value="Slice of Life">Slice of Life</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1">Batas Umur</label>
+                            <select id="admin-umur" class="w-full px-3 py-2 bg-gray-800 text-white border border-gray-700 rounded focus:outline-none text-sm">
+                                <option value="Semua Umur">Semua Umur</option>
+                                <option value="13+">13+</option>
+                                <option value="18+">18+</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 mb-1">Upload Cover (Pilih dari Galeri)</label>
+                        <input type="file" id="admin-cover" accept="image/*" onchange="previewCover(event)" class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
+                        <img id="admin-cover-preview" src="" class="mt-3 h-32 w-24 object-cover rounded shadow-md hidden border border-gray-700">
+                    </div>
+                </div>
+                <div class="p-4 bg-black border-t border-gray-800 flex gap-3">
+                    <button onclick="tolakNaskah()" class="w-1/3 bg-red-900 text-red-200 font-bold py-3 rounded text-sm hover:bg-red-800 transition">Tolak</button>
+                    <button onclick="terbitkanNaskah()" class="w-2/3 bg-emerald-600 text-white font-bold py-3 rounded text-sm hover:bg-emerald-500 transition shadow-[0_0_15px_rgb(16,185,129,0.4)]">Generate QRCBN & Publish</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩
+        // KOTAK HIJAU PENANDA KETUA KELOMPOK 2 (ADMIN)
+        // Masukkan Nomor HP dan Nama kamu di sini agar sistem mengenali kamu sebagai CEO!
+        const ADMIN_PHONE = "0816511002"; // Ganti dengan nomor kamu (wajib awalan 08)
+        const ADMIN_NAME = "Nuriz Fathi Abdillah";   // Ganti dengan namamu
+        
+        // PASTE KONFIGURASI FIREBASE KALIAN DI SINI!
+        const firebaseConfig = {
+            apiKey: "AIzaSyCBcyLavejYoWE7cWQtrdqHlVqx8EzO_cM",
+            authDomain: "m-bangkigflux.firebaseapp.com",
+            databaseURL: "m-bangkigflux-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "m-bangkigflux",
+            storageBucket: "m-bangkigflux.firebasestorage.app",
+            messagingSenderId: "573937654374",
+            appId: "1:573937654374:web:c5e73d7db062e946772ba7"
+           
+        };
+        // 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩
+
+        // Inisialisasi Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let currentUser = null;
+        let currentReadStory = null;
+        let readStartTime = 0;
+        let adminCurrentDraftId = null;
+        let adminCoverBase64 = "";
+
+        // Cek Local Storage (Auto Login)
+        document.addEventListener("DOMContentLoaded", () => {
+            const savedHp = localStorage.getItem("flis_hp");
+            const savedName = localStorage.getItem("flis_name");
+            if (savedHp && savedName) {
+                currentUser = { nama: savedName, hp: savedHp };
+                rutekanHalaman();
+            }
+        });
+
+        // ================= BAGIAN 1: SISTEM LOGIN & ROUTING =================
+        function masukAkun() {
+            const nama = document.getElementById('login-name').value.trim();
+            const hp = document.getElementById('login-phone').value.trim();
+
+            if (!nama || !hp) return alert("Harap isi Nama dan Nomor HP!");
+            if (!hp.startsWith("08")) return alert("Nomor HP wajib diawali dengan 08!");
+
+            currentUser = { nama: nama, hp: hp };
+            localStorage.setItem("flis_hp", hp);
+            localStorage.setItem("flis_name", nama);
+            rutekanHalaman();
+        }
+
+        function rutekanHalaman() {
+            document.getElementById('login-page').classList.add('hidden');
+            
+            // CEK APAKAH INI SANG KETUA?
+            if (currentUser.hp === ADMIN_PHONE) {
+                // Masuk Kamar Rahasia Admin
+                document.getElementById('admin-page').classList.remove('hidden');
+                muatDraftAdmin();
+            } else {
+                // Masuk Beranda Warga
+                document.getElementById('user-page').classList.remove('hidden');
+                muatBeranda();
+            }
+        }
+
+        function keluarAkun() {
+            localStorage.removeItem("flis_hp");
+            localStorage.removeItem("flis_name");
+            window.location.reload(); // Refresh bersih
+        }
+
+        function switchTab(tab) {
+            if (tab === 'beranda') {
+                document.getElementById('tab-beranda').classList.remove('hidden');
+                document.getElementById('tab-nulis').classList.add('hidden');
+                muatBeranda();
+            } else {
+                document.getElementById('tab-beranda').classList.add('hidden');
+                document.getElementById('tab-nulis').classList.remove('hidden');
+            }
+        }
+
+        // ================= BAGIAN 2: FITUR PENULIS (WARGA) =================
+        function lanjutNulis() {
+            const nik = document.getElementById('nulis-nik').value;
+            const tahun = document.getElementById('nulis-tahun').value;
+            if(!nik || !tahun) return alert("Lengkapi Biodata dulu!");
+            document.getElementById('form-biodata').classList.add('hidden');
+            document.getElementById('form-naskah').classList.remove('hidden');
+        }
+
+        function batalNulis() {
+            document.getElementById('form-naskah').classList.add('hidden');
+            document.getElementById('form-biodata').classList.remove('hidden');
+            document.getElementById('nulis-judul').value = '';
+            document.getElementById('nulis-isi').value = '';
+        }
+
+        function hitungKata() {
+            const teks = document.getElementById('nulis-isi').value.trim();
+            // Hitung KATA (bukan huruf) berdasarkan spasi
+            const jumlahKata = teks === "" ? 0 : teks.split(/\s+/).length;
+            const counter = document.getElementById('word-count');
+            counter.innerText = `${jumlahKata} / 2000 kata`;
+            
+            if(jumlahKata > 2000) {
+                counter.classList.add('text-red-500');
+            } else {
+                counter.classList.remove('text-red-500');
+            }
+            return jumlahKata;
+        }
+
+        function kirimNaskah() {
+            const judul = document.getElementById('nulis-judul').value.trim();
+            const isi = document.getElementById('nulis-isi').value.trim();
+            const jumlahKata = hitungKata();
+
+            if(!judul || !isi) return alert("Judul dan isi cerpen tidak boleh kosong!");
+            if(jumlahKata > 2000) return alert("Naskah kamu melebihi batas 2000 kata!");
+
+            // Kirim ke database folder 'drafts' untuk direview Admin
+            db.ref('flistories_drafts').push({
+                penulis: currentUser.nama,
+                hp_penulis: currentUser.hp,
+                judul: judul,
+                isi: isi,
+                waktu: new Date().toISOString()
+            }, (error) => {
+                if(!error) {
+                    alert("Naskah berhasil dikirim! Sedang menunggu review Penerbit.");
+                    batalNulis();
+                    switchTab('beranda');
+                } else {
+                    alert("Koneksi gagal, coba lagi.");
+                }
+            });
+        }
+
+        // ================= BAGIAN 3: DASHBOARD ADMIN PENERBIT =================
+        function muatDraftAdmin() {
+            db.ref('flistories_drafts').on('value', (snapshot) => {
+                const container = document.getElementById('draft-container');
+                container.innerHTML = '';
+                if(!snapshot.exists()) {
+                    container.innerHTML = '<p class="text-xs text-gray-500">Tidak ada naskah masuk.</p>';
+                    return;
+                }
+
+                snapshot.forEach(child => {
+                    const data = child.val();
+                    const id = child.key;
+                    container.innerHTML += `
+                        <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
+                            <h4 class="font-bold text-white">${data.judul}</h4>
+                            <p class="text-[10px] text-gray-400 mb-3">Oleh: ${data.penulis} (${data.hp_penulis})</p>
+                            <button onclick="bukaEditAdmin('${id}', \`${data.judul.replace(/`/g, "'")}\`, \`${data.isi.replace(/`/g, "'")}\`, '${data.penulis}')" class="bg-emerald-600 text-white text-xs font-bold py-2 px-4 rounded w-full hover:bg-emerald-500">Review & Eksekusi</button>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        // Simpan data sementara penulis saat admin mereview
+        let adminTempAuthor = "";
+
+        function bukaEditAdmin(id, judul, isi, penulis) {
+            adminCurrentDraftId = id;
+            adminTempAuthor = penulis;
+            document.getElementById('admin-judul').value = judul;
+            document.getElementById('admin-isi').value = isi;
+            document.getElementById('admin-cover-preview').classList.add('hidden');
+            document.getElementById('admin-cover-preview').src = "";
+            adminCoverBase64 = ""; // Reset Cover
+            document.getElementById('admin-edit-modal').classList.remove('hidden');
+        }
+
+        function tutupAdminEdit() {
+            document.getElementById('admin-edit-modal').classList.add('hidden');
+            adminCurrentDraftId = null;
+        }
+
+        // Pengubah Gambar ke Base64 Teks (Trik biar gak lemot)
+        function previewCover(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    adminCoverBase64 = e.target.result;
+                    const preview = document.getElementById('admin-cover-preview');
+                    preview.src = adminCoverBase64;
+                    preview.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function tolakNaskah() {
+            if(confirm("Yakin ingin menolak naskah ini?")) {
+                db.ref('flistories_drafts/' + adminCurrentDraftId).remove();
+                alert("Naskah telah ditolak/dihapus dari antrean.");
+                tutupAdminEdit();
+            }
+        }
+
+        function terbitkanNaskah() {
+            const judul = document.getElementById('admin-judul').value;
+            const isi = document.getElementById('admin-isi').value;
+            const kategori = document.getElementById('admin-kategori').value;
+            const umur = document.getElementById('admin-umur').value;
+
+            if(!adminCoverBase64) return alert("Penerbit wajib memasang Foto Cover!");
+
+            // Generate Kode QRCBN Khas Kelompok Elit
+            const randomCode = Math.floor(1000 + Math.random() * 9000);
+            const qrcbn = `QRCBN-2026-FLIS-${randomCode}`;
+
+            const publishedData = {
+                judul: judul,
+                isi: isi,
+                penulis: adminTempAuthor,
+                kategori: kategori,
+                umur: umur,
+                qrcbn: qrcbn,
+                cover: adminCoverBase64,
+                penerbit: ADMIN_NAME,
+                views: 0,
+                waktu_terbit: new Date().getTime()
+            };
+
+            // Pindahkan ke Folder Published dan Hapus dari Draft
+            db.ref('flistories_published').push(publishedData, (error) => {
+                if(!error) {
+                    db.ref('flistories_drafts/' + adminCurrentDraftId).remove();
+                    alert(`SUKSES! Naskah diterbitkan dengan kode ${qrcbn}`);
+                    tutupAdminEdit();
+                }
+            });
+        }
+
+        // ================= BAGIAN 4: BERANDA & SISTEM BACA (ANTI CURANG) =================
+        let globalStories = [];
+
+        function muatBeranda() {
+            db.ref('flistories_published').on('value', (snapshot) => {
+                globalStories = [];
+                if(snapshot.exists()) {
+                    snapshot.forEach(child => {
+                        globalStories.push({ id: child.key, ...child.val() });
+                    });
+                }
+                renderBeranda(globalStories);
+            });
+        }
+
+        function cariCerpen() {
+            const keyword = document.getElementById('search-input').value.toLowerCase();
+            const filtered = globalStories.filter(s => s.judul.toLowerCase().includes(keyword));
+            renderBeranda(filtered);
+        }
+
+        function renderBeranda(dataArray) {
+            const containerBestseller = document.getElementById('list-bestseller');
+            const containerKategori = document.getElementById('kategori-container');
+            
+            if(dataArray.length === 0) {
+                containerBestseller.innerHTML = '<p class="text-xs text-gray-400">Belum ada karya.</p>';
+                containerKategori.innerHTML = '';
+                return;
+            }
+
+            // Render Best Seller (Urut berdasarkan Views)
+            let bestSellerData = [...dataArray].sort((a, b) => b.views - a.views).slice(0, 5); // Ambil Top 5
+            containerBestseller.innerHTML = bestSellerData.map(s => buatKartuCerpen(s, true)).join('');
+
+            // Render Kategori
+            const kategoriList = ['Baru Diupload', 'Romantis', 'Horor', 'Misteri', 'Slice of Life'];
+            containerKategori.innerHTML = '';
+            
+            kategoriList.forEach(kat => {
+                let listSesuai = [];
+                if(kat === 'Baru Diupload') {
+                    listSesuai = [...dataArray].sort((a, b) => b.waktu_terbit - a.waktu_terbit).slice(0, 5);
+                } else {
+                    listSesuai = dataArray.filter(s => s.kategori === kat);
+                }
+
+                if(listSesuai.length > 0) {
+                    containerKategori.innerHTML += `
+                        <div>
+                            <h3 class="font-extrabold text-gray-800 text-lg mb-3">${kat}</h3>
+                            <div class="grid grid-cols-2 gap-4">
+                                ${listSesuai.map(s => buatKartuCerpen(s, false)).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        function buatKartuCerpen(data, isHorizontal) {
+            const wClass = isHorizontal ? "w-32 flex-shrink-0" : "w-full";
+            // Kartu yg bisa diklik -> Membuka Detail
+            return `
+                <div class="${wClass} bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden active:scale-95 transition cursor-pointer" onclick='bukaDetail(${JSON.stringify(data).replace(/'/g, "&#39;")})'>
+                    <div class="h-44 bg-gray-200">
+                        <img src="${data.cover}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="p-3">
+                        <h4 class="font-bold text-gray-800 text-sm truncate mb-0.5">${data.judul}</h4>
+                        <p class="text-[10px] text-gray-500 truncate">${data.penulis}</p>
+                        <div class="mt-2 flex items-center gap-1 text-[10px] font-bold text-gray-400">
+                            👁️ ${data.views}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // BUKA SINOPSIS & DETAIL
+        function bukaDetail(data) {
+            currentReadStory = data; // Simpan data untuk dibaca
+            document.getElementById('detail-cover').src = data.cover;
+            document.getElementById('detail-kategori').innerText = data.kategori;
+            document.getElementById('detail-judul').innerText = data.judul;
+            document.getElementById('detail-penulis').innerText = data.penulis;
+            document.getElementById('detail-penerbit').innerText = data.penerbit;
+            document.getElementById('detail-umur').innerText = data.umur;
+            document.getElementById('detail-qrcbn').innerText = data.qrcbn;
+            
+            document.getElementById('detail-page').classList.remove('hidden');
+        }
+
+        function tutupDetail() {
+            document.getElementById('detail-page').classList.add('hidden');
+            currentReadStory = null;
+        }
+
+        // ALUR MEMBACA & TIMER RAHASIA (Anti Curang)
+        function mulaiMembaca() {
+            if(!currentReadStory) return;
+            
+            // Set Halaman Baca
+            document.getElementById('read-judul').innerText = currentReadStory.judul;
+            document.getElementById('read-judul-besar').innerText = currentReadStory.judul;
+            document.getElementById('read-isi').innerText = currentReadStory.isi;
+            
+            // Pindah Layar
+            document.getElementById('detail-page').classList.add('hidden');
+            document.getElementById('read-page').classList.remove('hidden');
+            
+            // Mulai Timer 20 Detik!
+            readStartTime = Date.now();
+            
+            // Reset scroll ke paling atas
+            document.getElementById('read-page').children[1].scrollTop = 0;
+        }
+
+        function batalBaca() {
+            document.getElementById('read-page').classList.add('hidden');
+            document.getElementById('detail-page').classList.remove('hidden');
+            readStartTime = 0;
+        }
+
+        function selesaiBaca() {
+            const waktuSekarang = Date.now();
+            const durasiBaca = waktuSekarang - readStartTime; // dalam milidetik
+
+            // Validasi: Minimal 20 Detik (20.000 milidetik)
+            if (durasiBaca < 20000) {
+                alert("Kamu membaca terlalu cepat! Selesaikan bacaanmu perlahan untuk menghargai penulis.");
+                return; // Gagal nambah view
+            }
+
+            // Lolos Validasi! Delay 1 Detik untuk efek sistem bekerja
+            setTimeout(() => {
+                // Update Firebase: Tambah 1 View
+                const viewRef = db.ref('flistories_published/' + currentReadStory.id + '/views');
+                viewRef.transaction((currentViews) => {
+                    return (currentViews || 0) + 1;
+                }, (error) => {
+                    if(!error) {
+                        alert("Terima kasih telah membaca karya ini sepenuhnya! View berhasil ditambahkan.");
+                        document.getElementById('read-page').classList.add('hidden');
+                        currentReadStory = null;
+                    }
+                });
+            }, 1000);
+        }
+
+    </script>
+</body>
+</html>
+
